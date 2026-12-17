@@ -2,7 +2,7 @@
 # Catalog health check for TechTrip-AI-plugins. Read-only; exits non-zero on any failure.
 #
 # Usage: bash scripts/check.sh
-# Checks the marketplace file's shape, compares every entry's version with the plugin's live
+# Checks the marketplace file's shape and the README's version line and Version column, compares every entry's version with the plugin's live
 # .claude-plugin/plugin.json on GitHub (needs `gh` logged in; skipped otherwise), and runs
 # `claude plugin validate .` (the known reserved-name finding is a warning, see CLAUDE.md).
 set -eu
@@ -29,6 +29,23 @@ for e in d.get("plugins", []):
     elif isinstance(s, dict) and s.get("source") not in ("github", "git-subdir", "url"):
         print(f"FAIL  entry {e.get('name','?')}: unexpected source type {s.get('source')}"); bad += 1
 if bad == 0: print("ok    every entry has name, source (github/git-subdir/url), description, category, version")
+sys.exit(1 if bad else 0)
+EOF
+
+# 1b. README: the top line names metadata.version with a date, and the Version column of
+# the table matches every entry.
+python3 - "$M" README.md <<'EOF' || fails=$((fails + 1))
+import json, re, sys
+d = json.load(open(sys.argv[1])); lines = open(sys.argv[2]).read().split("\n"); bad = 0
+cat = d.get("metadata", {}).get("version", "")
+top = next((l for l in lines[:12] if l.startswith("**Catalog ")), "")
+if not top.startswith(f"**Catalog {cat}**"): print(f"FAIL  README top line does not say Catalog {cat}: {top or 'no line'}"); bad += 1
+elif not re.search(r"updated \d{4}-\d{2}-\d{2}", top): print("FAIL  README top line has no 'updated YYYY-MM-DD'"); bad += 1
+rows = {c[1].strip(): c[2].strip() for c in (l.split("|") for l in lines if l.startswith("| ")) if len(c) > 3}
+for e in d.get("plugins", []):
+    got = rows.get(e["name"])
+    if got != e.get("version"): print(f"FAIL  README Version column: {e['name']} says {got}, entry says {e.get('version')}"); bad += 1
+if bad == 0: print("ok    README catalog line and Version column match marketplace.json")
 sys.exit(1 if bad else 0)
 EOF
 

@@ -131,9 +131,10 @@ Nothing is renamed at this point. The entry is the only change a user sees.
 
 ### Releasing a new version
 
-1. In the plugin's repository: bump `version` in every manifest it ships, add a dated
-   CHANGELOG heading, run its health check, commit and push.
-2. In this catalog: set the entry's `version` to the same string, run
+1. In the plugin's repository: bump `version` in every manifest it ships, set the version
+   line at the top of its README (section 5), add a dated CHANGELOG heading, run its health check, commit and push.
+2. In this catalog: set the entry's `version` to the same string, set the plugin's Version
+   cell and the date on the top line of the README, run
    `bash scripts/check.sh`, commit and push. The check reads each plugin's live manifest
    from GitHub, so it reports a mismatch until step 1 is pushed.
 
@@ -154,15 +155,34 @@ bump does not reach anyone.
 
 - Product and catalog READMEs open with the shared TechTrip banner
   (`img/FellowshipOfTheAgents.png`).
-- Then, in this order: one paragraph on what it does, the skills it includes with a prompt
-  to try for each, the install block, requirements, and the license.
-- The install block is always the catalog route, written the same way everywhere:
+- Directly under the banner, in this order, before anything else:
+  1. **The version line**: `**Version x.y.z** · updated YYYY-MM-DD`, linking the CHANGELOG.
+     The version is the one in `plugin.json`; the date is the day of that release. The
+     catalog README says `**Catalog x.y.z**` (its `metadata.version`) with the date of its
+     last change, and carries each plugin's version in a Version column of its table.
+  2. **Install**: always the catalog route, written the same way everywhere. A plugin with a
+     terminal setup step may give the same two commands in their `claude plugin …` form.
 
-  ```
-  /plugin marketplace add TechTripAi/TechTrip-AI-plugins
-  /plugin install <name>@TechTrip-AI-plugins
-  /<name>:<tour skill>
-  ```
+     ```
+     /plugin marketplace add TechTripAi/TechTrip-AI-plugins
+     /plugin install <name>@TechTrip-AI-plugins
+     /<name>:<tour skill>
+     ```
+
+  3. **Update**: the two commands, nothing more; detail goes in the plugin's own docs.
+
+     ```
+     /plugin marketplace update TechTrip-AI-plugins
+     /plugin update <name>@TechTrip-AI-plugins
+     ```
+
+- Then: one paragraph on what it does, the skills it includes with a prompt to try for
+  each, requirements, and the license.
+- Routes for other tools (Copilot CLI, `npx skills add`, section 6) have their own section
+  further down. They do not go in the opening Install block.
+- The version line is checked, not trusted: a plugin's health check compares it with
+  `plugin.json`, and the catalog's `scripts/check.sh` compares the catalog line and the
+  Version column with `marketplace.json`.
 
 ### Skills
 

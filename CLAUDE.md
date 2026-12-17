@@ -53,7 +53,9 @@ Code detects an update from `plugin.json` first and the entry second, so a misma
 
 1. The release happens in the plugin's repository: bump `version` in its manifest(s), add the
    dated CHANGELOG heading, run its `check.sh`, push.
-2. **Then, here:** set that entry's `version` to the same string. Run `bash scripts/check.sh`
+2. **Then, here:** set that entry's `version` to the same string, and in `README.md` set
+   the plugin's Version cell and the date on the top line (`**Catalog x.y.z** · updated
+   YYYY-MM-DD`; the catalog number is `metadata.version`). Run `bash scripts/check.sh`
    (it fetches each plugin's live manifest from GitHub and compares). Commit locally with a
    plain message, no attribution lines. The owner pushes.
 3. Bump `metadata.version` only when an entry is added, removed or renamed.
