@@ -159,7 +159,9 @@ bump does not reach anyone.
 ### Catalog entry
 
 - `description` says what the plugin does for the user in plain words, starting with the
-  outcome. It is what people read when browsing `/plugin`, so it stands on its own.
+  outcome. A Claude-only plugin's description opens with "Claude Code only.", because
+  Copilot CLI, Codex and Grok Build list every entry of this file and the description is
+  what a user sees there. It is what people read when browsing `/plugin`, so it stands on its own.
 - `category` is the domain (section 3).
 - `keywords` are the words someone would search for.
 - `author`, `homepage`, `repository` and `license` are filled in on every entry.
