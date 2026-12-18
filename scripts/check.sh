@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
 # Catalog health check for TechTrip-AI-plugins. Read-only; exits non-zero on any failure.
 #
-# Usage: bash scripts/check.sh
+# Usage: bash scripts/check.sh [--harnesses]
 # Checks the marketplace file's shape and the README's version line and Version column, compares every entry's version with the plugin's live
 # .claude-plugin/plugin.json on GitHub (needs `gh` logged in; skipped otherwise), and runs
 # `claude plugin validate .` (the known reserved-name finding is a warning, see CLAUDE.md).
+#
+# --harnesses also asks Codex and Grok Build, where installed, to list this catalog, and
+# fails when either drops an entry. That part is not read-only while it runs: it registers
+# a temporary copy of the catalog with each tool under the name techtrip-catalog-check and
+# removes it again before the script exits. Run it before a release that touches an entry's source.
 set -eu
+HARNESSES=0
+[ "${1:-}" = "--harnesses" ] && HARNESSES=1
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT"
 M=.claude-plugin/marketplace.json
@@ -26,9 +33,13 @@ for e in d.get("plugins", []):
         if k not in e: print(f"FAIL  entry {e.get('name','?')}: missing {k}"); bad += 1
     s = e.get("source")
     if isinstance(s, str): print(f"FAIL  entry {e.get('name','?')}: relative source; this catalog hosts nothing"); bad += 1
-    elif isinstance(s, dict) and s.get("source") not in ("github", "git-subdir", "url"):
+    elif isinstance(s, dict) and s.get("source") == "github":
+        print(f"FAIL  entry {e.get('name','?')}: github source; Codex and Grok Build drop it. Use url (docs/packaging.md, section 2)"); bad += 1
+    elif isinstance(s, dict) and s.get("source") not in ("git-subdir", "url"):
         print(f"FAIL  entry {e.get('name','?')}: unexpected source type {s.get('source')}"); bad += 1
-if bad == 0: print("ok    every entry has name, source (github/git-subdir/url), description, category, version")
+    elif isinstance(s, dict) and s.get("source") == "url" and not (s.get("url", "").startswith("https://") and s.get("url", "").endswith(".git")):
+        print(f"FAIL  entry {e.get('name','?')}: url source must be a full https://... .git address"); bad += 1
+if bad == 0: print("ok    every entry has name, source (url or git-subdir), description, category, version")
 sys.exit(1 if bad else 0)
 EOF
 
@@ -41,7 +52,10 @@ cat = d.get("metadata", {}).get("version", "")
 top = next((l for l in lines[:12] if l.startswith("**Catalog ")), "")
 if not top.startswith(f"**Catalog {cat}**"): print(f"FAIL  README top line does not say Catalog {cat}: {top or 'no line'}"); bad += 1
 elif not re.search(r"updated \d{4}-\d{2}-\d{2}", top): print("FAIL  README top line has no 'updated YYYY-MM-DD'"); bad += 1
-rows = {c[1].strip(): c[2].strip() for c in (l.split("|") for l in lines if l.startswith("| ")) if len(c) > 3}
+# The first table that names a plugin is "What is in the catalog"; later tables (Supported tools) are not version tables.
+rows = {}
+for c in (l.split("|") for l in lines if l.startswith("| ")):
+    if len(c) > 3: rows.setdefault(c[1].strip(), c[2].strip())
 for e in d.get("plugins", []):
     got = rows.get(e["name"])
     if got != e.get("version"): print(f"FAIL  README Version column: {e['name']} says {got}, entry says {e.get('version')}"); bad += 1
@@ -53,7 +67,7 @@ EOF
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
     while IFS=$'\t' read -r name ver kind repo path; do
         case "$kind" in
-            github)     api="repos/$repo/contents/.claude-plugin/plugin.json" ;;
+            url)        api="repos/$repo/contents/.claude-plugin/plugin.json" ;;
             git-subdir) api="repos/$repo/contents/$path/.claude-plugin/plugin.json" ;;
             *)          warn "$name: $kind source, live compare not implemented"; continue ;;
         esac
@@ -82,6 +96,44 @@ if command -v claude >/dev/null 2>&1; then
     else fail "claude plugin validate"; printf '%s\n' "$out" | sed 's/^/      /'; fi
 else
     warn "claude not on PATH; skipped claude plugin validate"
+fi
+
+# 4. Other harnesses, on request: does each tool that is installed list every entry?
+if [ "$HARNESSES" -eq 1 ]; then
+    want="$(python3 -c 'import json,sys; print(" ".join(e["name"] for e in json.load(open(sys.argv[1]))["plugins"]))' "$M")"
+    tmp="$(mktemp -d)"; probe="$tmp/techtrip-catalog-check"; mkdir -p "$probe/.claude-plugin"
+    python3 - "$M" "$probe/.claude-plugin/marketplace.json" <<'EOF'
+import json, sys
+d = json.load(open(sys.argv[1])); d["name"] = "techtrip-catalog-check"
+json.dump(d, open(sys.argv[2], "w"), indent=2)
+EOF
+    grok_cfg="$HOME/.grok/config.toml"; grok_cfg_was=1; [ -e "$grok_cfg" ] || grok_cfg_was=0
+    cleanup() {
+        command -v codex >/dev/null 2>&1 && codex plugin marketplace remove techtrip-catalog-check >/dev/null 2>&1 || true
+        command -v grok  >/dev/null 2>&1 && grok plugin marketplace remove "$probe" >/dev/null 2>&1 || true
+        # Grok creates its config file on the first add; take it away again if it was not there and is empty.
+        if [ "$grok_cfg_was" -eq 0 ] && [ -f "$grok_cfg" ] && [ ! -s "$grok_cfg" ]; then rm -f "$grok_cfg"; fi
+        rm -f "$probe/.claude-plugin/marketplace.json"; rmdir "$probe/.claude-plugin" "$probe" "$tmp" 2>/dev/null || true
+    }
+    trap cleanup EXIT
+
+    if command -v codex >/dev/null 2>&1; then
+        if codex plugin marketplace add "$probe" >/dev/null 2>&1; then
+            seen="$(codex plugin list 2>/dev/null | grep -o '[A-Za-z0-9_-]*@techtrip-catalog-check' | sed 's/@.*//' | sort -u | tr '\n' ' ')"
+            for n in $want; do
+                case " $seen " in *" $n "*) ok "codex lists $n" ;; *) fail "codex does not list $n" ;; esac
+            done
+        else fail "codex could not add the catalog"; fi
+    else warn "codex not on PATH; skipped its listing check"; fi
+
+    if command -v grok >/dev/null 2>&1; then
+        if grok plugin marketplace add "$probe" >/dev/null 2>&1; then
+            seen="$(grok plugin list --json --available 2>/dev/null | python3 -c 'import json,sys; print(" ".join(sorted(x["name"] for x in json.load(sys.stdin) if x.get("marketplace") == "techtrip-catalog-check")))' 2>/dev/null || true)"
+            for n in $want; do
+                case " $seen " in *" $n "*) ok "grok lists $n" ;; *) fail "grok does not list $n" ;; esac
+            done
+        else fail "grok could not add the catalog"; fi
+    else warn "grok not on PATH; skipped its listing check"; fi
 fi
 
 echo

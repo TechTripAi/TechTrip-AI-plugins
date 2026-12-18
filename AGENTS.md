@@ -7,18 +7,20 @@ Claude Code reads `CLAUDE.md`, which carries the same text; when you change one,
 
 TechTrip AI's one public plugin marketplace: `.claude-plugin/marketplace.json`, this README,
 the license, the README art. **It is a catalog only. Never add plugin code here.** Every entry
-points at the repository where that plugin lives, and the same file is read by Claude Code and
-GitHub Copilot CLI.
+points at the repository where that plugin lives, and the same file is read by Claude Code,
+GitHub Copilot CLI, Codex and Grok Build.
 
 Two kinds of entry, and the rule for choosing (`docs/packaging.md`, section 2):
 
 - **`git-subdir` into a Claude-only domain repo.** Small tools that only make sense inside
   Claude Code live together in `TechTripAi/techtrip-claude-plugins` under `plugins/<name>/`;
   the entry is `{ "source": "git-subdir", "url": "TechTripAi/techtrip-claude-plugins", "path":
-  "plugins/<name>" }`. Copilot cannot read these, by design.
-- **`github` to a product repo.** Anything that serves other harnesses too, or has an
+  "plugins/<name>" }`. These are offered for Claude Code only.
+- **`url` to a product repo.** Anything that serves other harnesses too, or has an
   installer, tests or templates, is one plugin at the root of its own repository:
-  `{ "source": "github", "repo": "TechTripAi/<name>" }`. Both harnesses read it.
+  `{ "source": "url", "url": "https://github.com/TechTripAi/<name>.git" }`. Every harness
+  reads it. Never use the `github` form: Codex and Grok Build drop such an entry without
+  an error, and `scripts/check.sh` fails on it.
 
 Every entry carries `category` (the domain: `claude-code`, `knowledge`, `engineering`, …),
 `description`, and `version`. Private or beta work is never listed here.
@@ -39,6 +41,7 @@ plugin code in this repository stands.
 python3 -m json.tool .claude-plugin/marketplace.json   # syntax
 claude plugin validate .                               # Claude Code's own check
 bash scripts/check.sh                                  # fields, live version compare, validate
+bash scripts/check.sh --harnesses                      # the same, plus: do Codex and Grok Build list every entry
 ```
 
 `claude plugin validate` currently reports the names `claude-sessions` and `claude-obsidian`

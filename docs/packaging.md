@@ -1,7 +1,7 @@
 # Packaging, naming and shipping TechTrip plugins
 
 **Status:** in force
-**Last updated:** 2026-11-22
+**Last updated:** 2026-12-18
 **Owner:** Terry Trippany (Try AI Solutions)
 
 This is the one specification for how a TechTrip AI plugin is packaged, named, presented,
@@ -33,14 +33,26 @@ links to this page. When a rule changes, it changes here first.
 
 | The plugin is | Repository | Layout | Catalog entry |
 |---|---|---|---|
-| Useful in other harnesses too (Copilot CLI, Cursor, Codex), or has an installer, tests or templates | Its own, `TechTripAi/techtrip-<domain>` | One plugin at the repository root, skills under `skills/` | `{ "source": "github", "repo": "TechTripAi/techtrip-<domain>" }` |
+| Useful in other harnesses too (Copilot CLI, Codex, Grok Build), or has an installer, tests or templates | Its own, `TechTripAi/techtrip-<domain>` | One plugin at the repository root, skills under `skills/` | `{ "source": "url", "url": "https://github.com/TechTripAi/techtrip-<domain>.git" }` |
 | Small and only meaningful inside Claude Code | `TechTripAi/techtrip-claude-plugins` | `plugins/<name>/`, one directory per plugin | `{ "source": "git-subdir", "url": "TechTripAi/techtrip-claude-plugins", "path": "plugins/<name>" }` |
-| A maintained fork | The fork's repository | As upstream | `{ "source": "github", "repo": "TechTripAi/<upstream-name>" }` |
+| A maintained fork | The fork's repository | As upstream | `{ "source": "url", "url": "https://github.com/TechTripAi/<upstream-name>.git" }` |
 
-Why the split: GitHub Copilot CLI reads the same `marketplace.json` but cannot follow an
-entry that points into a subdirectory. A cross-harness plugin therefore has to sit at the
-root of its repository. A plugin in `techtrip-claude-plugins` that later needs another
-harness moves to its own repository.
+Why the split: a `git-subdir` entry is not in GitHub Copilot CLI's documentation, so a
+plugin that has to install everywhere sits at the root of its repository. A plugin in
+`techtrip-claude-plugins` that later needs another harness moves to its own repository.
+
+**Source types.** An entry uses `url` or `git-subdir` and nothing else. The `github` form
+is not used: Claude Code and Copilot CLI read it, but Codex 0.166.0 and Grok Build 2.0.15
+drop such an entry from the catalog without an error (found 2026-12-18). The `url` value
+is the full `https://github.com/<owner>/<repo>.git` address. `scripts/check.sh` fails on a
+`github` entry, and `bash scripts/check.sh --harnesses` asks Codex and Grok Build to list
+the catalog and fails when either drops an entry.
+
+**Manifests.** A cross-harness plugin carries two, with the same version and description:
+an [Agent Plugins 1.0.0](https://agent-plugins.org) `plugin.json` at the repository root,
+which Copilot CLI and Codex read first, and `.claude-plugin/plugin.json`, which Claude
+Code and Grok Build read. The plugin's health check fails when the two disagree. A
+Claude-only plugin carries the `.claude-plugin/` manifest alone.
 
 This repository is the catalog only. It holds `marketplace.json`, the README, this `docs/`
 folder and the health check. It never holds plugin code.
@@ -160,26 +172,28 @@ bump does not reach anyone.
      The version is the one in `plugin.json`; the date is the day of that release. The
      catalog README says `**Catalog x.y.z**` (its `metadata.version`) with the date of its
      last change, and carries each plugin's version in a Version column of its table.
-  2. **Install**: always the catalog route, written the same way everywhere. A plugin with a
-     terminal setup step may give the same two commands in their `claude plugin …` form.
+  2. **The install link line**: one line that links the `Install and update` section and
+     each tool's part of it, so every route is one click from the top of the page.
 
      ```
-     /plugin marketplace add TechTripAi/TechTrip-AI-plugins
-     /plugin install <name>@TechTrip-AI-plugins
-     /<name>:<tour skill>
+     **[Install and update](#install-and-update):** [Claude Code](#claude-code) · [GitHub Copilot CLI](#github-copilot-cli) · [Codex](#codex) · [Grok Build](#grok-build) · [Gemini CLI and other tools](#gemini-cli-and-other-tools)
      ```
 
-  3. **Update**: the two commands, nothing more; detail goes in the plugin's own docs.
-
-     ```
-     /plugin marketplace update TechTrip-AI-plugins
-     /plugin update <name>@TechTrip-AI-plugins
-     ```
-
-- Then: one paragraph on what it does, the skills it includes with a prompt to try for
-  each, requirements, and the license.
-- Routes for other tools (Copilot CLI, `npx skills add`, section 6) have their own section
-  further down. They do not go in the opening Install block.
+     A Claude-only plugin's line links the section and says `Claude Code only`.
+- Then one paragraph on what it does and the skills it includes with a prompt to try for
+  each.
+- **`## Install and update`** is one section with one `###` part per tool, in the order of
+  the link line. Each part gives the install commands, the update commands and the
+  uninstall command for that tool, and nothing about any other tool. The commands are
+  the ones in section 6 with the plugin's name filled in. A plugin with a terminal setup
+  step may give Claude Code's commands in their `claude plugin …` form. The section ends
+  with what the plugin needs beyond the commands (system packages, a setup step).
+- A README has no separate `Update`, `Updating` or `Other AI tools` section. What a plugin
+  has to say about using one set of files from several tools or machines goes in a section
+  named for that.
+- A Claude-only plugin has the same section with the Claude Code part alone and one
+  sentence saying why no other tool is offered.
+- Then requirements and the license.
 - The version line is checked, not trusted: a plugin's health check compares it with
   `plugin.json`, and the catalog's `scripts/check.sh` compares the catalog line and the
   Version column with `marketplace.json`.
@@ -203,18 +217,38 @@ copyable values. The full list is in the `techtrip-claude-plugins` README.
 
 ## 6. Discovery and install, by harness
 
-| Harness | How a user finds it | How a user installs it |
-|---|---|---|
-| Claude Code | `/plugin`, under TechTrip-AI-plugins; the catalog README table | `/plugin marketplace add TechTripAi/TechTrip-AI-plugins`, then `/plugin install <name>@TechTrip-AI-plugins` |
-| GitHub Copilot CLI | The same catalog file | `copilot plugin marketplace add TechTripAi/TechTrip-AI-plugins`, then `copilot plugin install <name>@TechTrip-AI-plugins`. Root-level plugins only. |
-| Cursor, Codex, Gemini CLI and anything that reads `SKILL.md` | The plugin's repository | `npx skills add TechTripAi/<repo> -g`. It asks which tools to install for; without `-g` it installs into the current project. `npx skills update -g` picks up releases. |
+Supported: Claude Code, GitHub Copilot CLI, Codex and Grok Build, all from this one
+catalog file. Gemini CLI and any other tool that reads Agent Skills are served by the
+skills CLI, which takes the skills from the plugin's repository.
 
-A README gives this one command as the route for other tools, followed by the
-single-tool options: `-a <tool>` on the same command, and for Gemini CLI its own
+| Harness | Install | Update | Uninstall |
+|---|---|---|---|
+| Claude Code | `/plugin marketplace add TechTripAi/TechTrip-AI-plugins`, then `/plugin install <name>@TechTrip-AI-plugins` | `/plugin marketplace update TechTrip-AI-plugins`, then `/plugin update <name>@TechTrip-AI-plugins`, then `/reload-plugins` or a new session | `/plugin uninstall <name>@TechTrip-AI-plugins` |
+| GitHub Copilot CLI | `copilot plugin marketplace add TechTripAi/TechTrip-AI-plugins`, then `copilot plugin install <name>@TechTrip-AI-plugins`. Root-level plugins only. | `copilot plugin marketplace update TechTrip-AI-plugins`, then `copilot plugin update <name>` | `copilot plugin uninstall <name>` |
+| Codex | `codex plugin marketplace add TechTripAi/TechTrip-AI-plugins`, then `codex plugin add <name>@TechTrip-AI-plugins` | `codex plugin marketplace upgrade TechTrip-AI-plugins`, then the same `codex plugin add` again. Codex has no update command; adding an installed plugin installs the version the catalog now lists. | `codex plugin remove <name>@TechTrip-AI-plugins` |
+| Grok Build | `grok plugin marketplace add TechTripAi/TechTrip-AI-plugins`, then `grok plugin install <name> --trust` | `grok plugin marketplace update TechTrip-AI-plugins`, then `grok plugin update <name>` | `grok plugin uninstall <name>` |
+| Gemini CLI, Cursor and anything else that reads `SKILL.md` | `npx skills add TechTripAi/<repo> -g`. It asks which tools to install for; without `-g` it installs into the current project. | `npx skills update -g` | `npx skills remove -g` |
+
+Gemini CLI also has its own
 `gemini skills install https://github.com/TechTripAi/<repo>.git --path skills`, which
 installs into `~/.gemini/skills`. With `-g`, `npx skills add` writes to the shared
 `~/.agents/skills` whichever tool is named. Linking skill folders from a
 clone is for development only and belongs in the README's developing section.
+
+**One route per tool.** Copilot CLI, Codex, Grok Build and Gemini CLI read
+`~/.agents/skills` as well as their own plugins, and Grok Build also loads the plugins
+Claude Code has installed on the same machine. A README says so in one sentence, because
+a plugin installed twice shows every skill twice.
+
+**What has been run.** As of 2026-12-18: Codex 0.166.0 and Grok Build 2.0.15 list every
+entry and installed `techtrip-photography` from a copy of this catalog. The Copilot CLI
+commands are from GitHub's documentation and have not been run against this catalog. A
+route is described as supported only for a tool in this table.
+
+**Hooks.** A hook command uses `${CLAUDE_PLUGIN_ROOT}`. Claude Code sets it, and Codex
+and Grok Build set it too for compatibility. A cross-harness plugin never depends on a
+hook: what a hook does is also reachable by asking the skill, and the README says which
+tools run the hook.
 
 Gemini CLI uses its own authentication, which no TechTrip plugin configures. A plugin's
 README tells the user to set up a Gemini API key on a project with billing enabled and
@@ -233,13 +267,13 @@ A study partner is useful outside Claude Code, so it is a product in its own rep
   root.
 - **Skills:** `study-partner`, flat under `skills/`, plus the tour, `study-orientation`.
   Later skills share the `study-` prefix.
-- **Catalog entry:** a `github` source pointing at the repository, with `category` set to
+- **Catalog entry:** a `url` source pointing at the repository, with `category` set to
   `education`.
 
   ```json
   {
     "name": "techtrip-education",
-    "source": { "source": "github", "repo": "TechTripAi/techtrip-education" },
+    "source": { "source": "url", "url": "https://github.com/TechTripAi/techtrip-education.git" },
     "description": "A study partner for certifications, training and any topic you want to learn. ...",
     "version": "0.2.0",
     "category": "education"
@@ -249,8 +283,9 @@ A study partner is useful outside Claude Code, so it is a product in its own rep
 - **Discovery:** the catalog's "What is in the catalog" table, and `/plugin` in Claude Code.
 - **Install in Claude Code:** `/plugin install techtrip-education@TechTrip-AI-plugins`,
   then `/techtrip-education:study-orientation`.
-- **Install elsewhere:** Copilot CLI installs it from the same catalog. Cursor, Codex
-  and Gemini CLI take it with `npx skills add TechTripAi/techtrip-education -g`.
+- **Install elsewhere:** Copilot CLI, Codex and Grok Build install it from the same
+  catalog. Gemini CLI and other tools take it with
+  `npx skills add TechTripAi/techtrip-education -g`.
 
 ### A cross-harness domain: engineering (in development)
 
@@ -261,7 +296,7 @@ The same pattern, one plugin for the whole domain.
 - **Skills:** flat under `skills/`. The story workflow `story-setup`, `story-plan` and
   `story-implement` share the `story-` prefix; further engineering skills join them over
   time, plus a tour skill.
-- **Catalog entry, when it ships:** a `github` source, with `category` set to `engineering`.
+- **Catalog entry, when it ships:** a `url` source, with `category` set to `engineering`.
 - **Install in Claude Code, when it ships:**
   `/plugin install techtrip-engineering@TechTrip-AI-plugins`, then
   its tour skill.
@@ -274,8 +309,8 @@ It reads Claude Code's own session store, so it means nothing in another harness
 - **Name:** for what it does, without the `techtrip-` prefix.
 - **Catalog entry:** a `git-subdir` source with `path` set to `plugins/claude-sessions`, and
   `category` set to `claude-code`.
-- **Install:** `/plugin install claude-sessions@TechTrip-AI-plugins`. Not installable from
-  Copilot CLI, by design.
+- **Install:** `/plugin install claude-sessions@TechTrip-AI-plugins`. Offered for Claude
+  Code only; its README and the catalog's supported-tools table say so.
 
 ## 8. What this page does not cover
 

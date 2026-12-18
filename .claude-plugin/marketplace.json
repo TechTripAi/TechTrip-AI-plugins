@@ -40,8 +40,8 @@
     {
       "name": "techtrip-secondbrain",
       "source": {
-        "source": "github",
-        "repo": "TechTripAi/techtrip-secondbrain"
+        "source": "url",
+        "url": "https://github.com/TechTripAi/techtrip-secondbrain.git"
       },
       "description": "One-command bootstrapper for a generic LLM Wiki second brain on a fresh Mac: installs Obsidian and its community plugins, pulls the TechTrip-maintained claude-obsidian fork, scaffolds a clean vault, wires the Obsidian MCP server, ships the yt-fetch, x-fetch, voice-fetch, code-fetch and notebooklm-ingest source skills plus the new-idea origination scaffolder, and sets up git sync and backup. Harness-agnostic skills with Claude Code, Cursor and Copilot harness templates. Interactive and idempotent. Lives in its own repository; this catalog is its only marketplace.",
       "version": "0.2.25",
@@ -67,8 +67,8 @@
     {
       "name": "claude-obsidian",
       "source": {
-        "source": "github",
-        "repo": "TechTripAi/claude-obsidian"
+        "source": "url",
+        "url": "https://github.com/TechTripAi/claude-obsidian.git"
       },
       "description": "TechTrip AI's maintained fork of AgriciDaniel's MIT-licensed claude-obsidian, a self-organizing AI second brain for Obsidian + Claude Code built on Karpathy's LLM Wiki pattern. The fork is maintained independently and carries fixes and changes that are not merged upstream; the original author's credit and MIT license are retained. Installed automatically by techtrip-secondbrain; install from here to use it on its own. This catalog is its only marketplace.",
       "version": "1.9.8",
@@ -91,8 +91,8 @@
     {
       "name": "techtrip-education",
       "source": {
-        "source": "github",
-        "repo": "TechTripAi/techtrip-education"
+        "source": "url",
+        "url": "https://github.com/TechTripAi/techtrip-education.git"
       },
       "description": "A study partner for certifications, training and any topic you want to learn. It plans first: a mission, authoritative sources and a phased study plan. Then it teaches, works through steps with you, quizzes in easy, hard or expert mode, and builds a Markdown packet of lessons you can export at any time. Each subject keeps its own long-lived state as plain files, so you pick up where you left off from any session or AI tool. Includes a guided tour, study-orientation.",
       "version": "0.4.0",
@@ -119,8 +119,8 @@
     {
       "name": "techtrip-photography",
       "source": {
-        "source": "github",
-        "repo": "TechTripAi/techtrip-photography"
+        "source": "url",
+        "url": "https://github.com/TechTripAi/techtrip-photography.git"
       },
       "description": "Non-destructive image tools for photographers. Converts HEIC or HEIF photos to TIFF files that hold exactly the pixels the original decodes to, with capture date, location, lens data and colour profile kept. Writes a new copy of a file or a folder only when Photoshop, Lightroom or Topaz Photo left AI attribution, and keeps camera data, caption, copyright and the photographer credit. Reports the metadata that is set on one file or a folder, and whether Facebook or Instagram would flag it from that metadata. Never changes or deletes an original and never replaces an existing file. Includes a guided tour, photo-expert.",
       "version": "0.2.1",
