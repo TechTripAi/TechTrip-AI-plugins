@@ -171,9 +171,10 @@ that plugin needs beyond them.
 
 What stands behind each "Yes", as of 2026-12-18: Claude Code is where every plugin is
 built and used. Codex 0.166.0 and Grok Build 2.0.15 list every entry of this catalog, and
-`techtrip-photography` was installed and removed in both. The Copilot CLI commands follow
-GitHub's documentation and have not been run against this catalog yet. `npx skills`
-1.11.0 finds the skills of a plugin repository. `bash scripts/check.sh --harnesses`
+`techtrip-photography` was installed and removed in both. Copilot CLI 1.0.128 installed
+`techtrip-photography`, `techtrip-education` and `claude-sessions` from a copy of this
+catalog, and loads every skill of the cross-harness plugins. `npx skills` 1.11.0 finds the
+skills of a plugin repository. `bash scripts/check.sh --harnesses`
 repeats the Codex and Grok Build listing check.
 
 ## How TechTrip AI repositories are organized

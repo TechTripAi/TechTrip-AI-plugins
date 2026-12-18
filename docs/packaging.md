@@ -37,8 +37,9 @@ links to this page. When a rule changes, it changes here first.
 | Small and only meaningful inside Claude Code | `TechTripAi/techtrip-claude-plugins` | `plugins/<name>/`, one directory per plugin | `{ "source": "git-subdir", "url": "TechTripAi/techtrip-claude-plugins", "path": "plugins/<name>" }` |
 | A maintained fork | The fork's repository | As upstream | `{ "source": "url", "url": "https://github.com/TechTripAi/<upstream-name>.git" }` |
 
-Why the split: a `git-subdir` entry is not in GitHub Copilot CLI's documentation, so a
-plugin that has to install everywhere sits at the root of its repository. A plugin in
+Why the split: a `git-subdir` entry is not in GitHub Copilot CLI's documentation (1.0.128
+does install one), so a plugin that has to install everywhere sits at the root of its
+repository. A plugin in
 `techtrip-claude-plugins` that later needs another harness moves to its own repository.
 
 **Source types.** An entry uses `url` or `git-subdir` and nothing else. The `github` form
@@ -209,6 +210,11 @@ bump does not reach anyone.
   Copilot CLI does not skip it.
 - Skills follow the Agent Skills format: `skills/<name>/SKILL.md`, with `name` equal to the
   directory name.
+- A cross-harness skill's frontmatter carries Agent Skills keys only: `name`,
+  `description`, `license`, `compatibility`, `metadata`, `allowed-tools`. Copilot CLI
+  1.0.128 refuses to load a skill with any other key, Claude Code's `argument-hint`
+  included, and still reports the plugin as installed (found 2026-12-18). The plugin's
+  health check fails on any other key.
 
 ### Promises every plugin keeps
 
@@ -241,9 +247,10 @@ Claude Code has installed on the same machine. A README says so in one sentence,
 a plugin installed twice shows every skill twice.
 
 **What has been run.** As of 2026-12-18: Codex 0.166.0 and Grok Build 2.0.15 list every
-entry and installed `techtrip-photography` from a copy of this catalog. The Copilot CLI
-commands are from GitHub's documentation and have not been run against this catalog. A
-route is described as supported only for a tool in this table.
+entry and installed `techtrip-photography` from a copy of this catalog. Copilot CLI
+1.0.128 installed `techtrip-photography`, `techtrip-education` and `claude-sessions` from
+a copy of it, and its install, update and uninstall commands are the ones above. A route
+is described as supported only for a tool in this table.
 
 **Hooks.** A hook command uses `${CLAUDE_PLUGIN_ROOT}`. Claude Code sets it, and Codex
 and Grok Build set it too for compatibility. A cross-harness plugin never depends on a
