@@ -178,21 +178,26 @@ bump does not reach anyone.
      catalog README says `**Catalog x.y.z**` (its `metadata.version`) with the date of its
      last change, and carries each plugin's version in a Version column of its table.
   2. **The install link line**: one line that links the `Install and update` section and
-     each tool's part of it, so every route is one click from the top of the page.
+     names the tools, so the route is one click from the top of the page.
 
      ```
-     **[Install and update](#install-and-update):** [Claude Code](#claude-code) · [GitHub Copilot CLI](#github-copilot-cli) · [Codex](#codex) · [Grok Build](#grok-build) · [Gemini CLI and other tools](#gemini-cli-and-other-tools)
+     **[Install and update](#install-and-update)** for Claude Code, GitHub Copilot CLI, Codex, Grok Build, Gemini CLI and other tools
      ```
 
      A Claude-only plugin's line links the section and says `Claude Code only`.
 - Then one paragraph on what it does and the skills it includes with a prompt to try for
   each.
-- **`## Install and update`** is one section with one `###` part per tool, in the order of
-  the link line. Each part gives the install commands, the update commands and the
-  uninstall command for that tool, and nothing about any other tool. The commands are
-  the ones in section 6 with the plugin's name filled in. A plugin with a terminal setup
-  step may give Claude Code's commands in their `claude plugin …` form. The section ends
-  with what the plugin needs beyond the commands (system packages, a setup step).
+- **`## Install and update`** is one short section, about thirty lines: Claude Code's
+  three commands in a code block; one table with a row each for GitHub Copilot CLI, Codex,
+  Grok Build and "Gemini CLI and other tools", giving the install commands from section 6
+  with the plugin's name filled in; one sentence linking the catalog's
+  [docs/install.md](install.md) for updating, uninstalling and per-tool notes; and what
+  the plugin needs beyond the commands (system packages, a setup step). A plugin with a
+  terminal setup step may give Claude Code's commands in their `claude plugin …` form.
+- **Update and uninstall commands are written once**, in the catalog's `docs/install.md`,
+  and a plugin README links there and does not repeat them. The catalog README has the
+  same short section and links the same page. A plugin that is not in the catalog yet
+  installs from a checkout, so its table also says what to run after a pull.
 - A README has no separate `Update`, `Updating` or `Other AI tools` section. What a plugin
   has to say about using one set of files from several tools or machines goes in a section
   named for that.
