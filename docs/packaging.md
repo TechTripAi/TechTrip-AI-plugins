@@ -102,6 +102,7 @@ Further rules:
   | `claude-sessions` | `sessions-briefing` |
   | `techtrip-education` | `study-orientation` |
   | `techtrip-photography` | `photo-expert` |
+  | `techtrip-engineering` | `eng-playbook` |
 - **Anything new is lowercase kebab-case.** `TechTrip-AI-plugins` keeps its capitals because
   renaming a marketplace breaks every install.
 
@@ -302,13 +303,15 @@ The same pattern, one plugin for the whole domain.
 
 - **Repository and plugin:** `TechTripAi/techtrip-engineering`, one plugin at the repository
   root. Private and unlisted until it is ready to ship.
-- **Skills:** flat under `skills/`. The story workflow `story-setup`, `story-plan` and
-  `story-implement` share the `story-` prefix; further engineering skills join them over
-  time, plus a tour skill.
+- **Skills:** flat under `skills/`. `paired-partner` plans a story and works it one step
+  at a time over a planning root; `eng-playbook` is the tour. Further engineering skills
+  join them over time, each with a name that stands on its own.
+- **Install while it is private:** from a checkout, by each tool's own route. Its README
+  gives the commands for Claude Code, Copilot CLI, Codex, Grok Build and `npx skills`.
 - **Catalog entry, when it ships:** a `url` source, with `category` set to `engineering`.
 - **Install in Claude Code, when it ships:**
   `/plugin install techtrip-engineering@TechTrip-AI-plugins`, then
-  its tour skill.
+  `/techtrip-engineering:eng-playbook`.
 
 ### A Claude-only tool: claude-sessions (shipped)
 
