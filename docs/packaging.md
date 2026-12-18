@@ -46,8 +46,9 @@ repository. A plugin in
 is not used: Claude Code and Copilot CLI read it, but Codex 0.166.0 and Grok Build 2.0.15
 drop such an entry from the catalog without an error (found 2026-12-18). The `url` value
 is the full `https://github.com/<owner>/<repo>.git` address. `scripts/check.sh` fails on a
-`github` entry, and `bash scripts/check.sh --harnesses` asks Codex and Grok Build to list
-the catalog and fails when either drops an entry.
+`github` entry, and `bash scripts/check.sh --harnesses` asks Codex, Grok Build and
+Copilot CLI to list the catalog and fails when one drops an entry. A tool that is not
+installed on the machine is skipped.
 
 **Manifests.** A cross-harness plugin carries two, with the same version and description:
 an [Agent Plugins 1.0.0](https://agent-plugins.org) `plugin.json` at the repository root,

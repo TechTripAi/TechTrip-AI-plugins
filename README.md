@@ -177,7 +177,7 @@ built and used. Codex 0.166.0 and Grok Build 2.0.15 list every entry of this cat
 `techtrip-photography`, `techtrip-education` and `claude-sessions` from a copy of this
 catalog, and loads every skill of the cross-harness plugins. `npx skills` 1.11.0 finds the
 skills of a plugin repository. `bash scripts/check.sh --harnesses`
-repeats the Codex and Grok Build listing check.
+repeats the listing check in whichever of Codex, Grok Build and Copilot CLI is installed.
 
 ## How TechTrip AI repositories are organized
 

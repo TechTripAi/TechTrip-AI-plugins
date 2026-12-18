@@ -41,7 +41,7 @@ plugin code in this repository stands.
 python3 -m json.tool .claude-plugin/marketplace.json   # syntax
 claude plugin validate .                               # Claude Code's own check
 bash scripts/check.sh                                  # fields, live version compare, validate
-bash scripts/check.sh --harnesses                      # the same, plus: do Codex and Grok Build list every entry
+bash scripts/check.sh --harnesses                      # the same, plus: do Codex, Grok Build and Copilot CLI list every entry
 ```
 
 `claude plugin validate` currently reports the names `claude-sessions` and `claude-obsidian`

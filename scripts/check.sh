@@ -6,8 +6,9 @@
 # .claude-plugin/plugin.json on GitHub (needs `gh` logged in; skipped otherwise), and runs
 # `claude plugin validate .` (the known reserved-name finding is a warning, see CLAUDE.md).
 #
-# --harnesses also asks Codex and Grok Build, where installed, to list this catalog, and
-# fails when either drops an entry. That part is not read-only while it runs: it registers
+# --harnesses also asks Codex, Grok Build and GitHub Copilot CLI, where installed, to list
+# this catalog, and fails when one drops an entry. A tool that is not installed is skipped
+# with a warning, never a failure. That part is not read-only while it runs: it registers
 # a temporary copy of the catalog with each tool under the name techtrip-catalog-check and
 # removes it again before the script exits. Run it before a release that touches an entry's source.
 set -eu
@@ -111,6 +112,7 @@ EOF
     cleanup() {
         command -v codex >/dev/null 2>&1 && codex plugin marketplace remove techtrip-catalog-check >/dev/null 2>&1 || true
         command -v grok  >/dev/null 2>&1 && grok plugin marketplace remove "$probe" >/dev/null 2>&1 || true
+        command -v copilot >/dev/null 2>&1 && copilot plugin marketplace remove techtrip-catalog-check >/dev/null 2>&1 || true
         # Grok creates its config file on the first add; take it away again if it was not there and is empty.
         if [ "$grok_cfg_was" -eq 0 ] && [ -f "$grok_cfg" ] && [ ! -s "$grok_cfg" ]; then rm -f "$grok_cfg"; fi
         rm -f "$probe/.claude-plugin/marketplace.json"; rmdir "$probe/.claude-plugin" "$probe" "$tmp" 2>/dev/null || true
@@ -134,6 +136,15 @@ EOF
             done
         else fail "grok could not add the catalog"; fi
     else warn "grok not on PATH; skipped its listing check"; fi
+
+    if command -v copilot >/dev/null 2>&1; then
+        if copilot plugin marketplace add "$probe" >/dev/null 2>&1; then
+            seen="$(copilot plugin marketplace browse techtrip-catalog-check 2>/dev/null | sed -n 's/^ *[^A-Za-z0-9]* *\([A-Za-z0-9_-]*\) - .*/\1/p' | sort -u | tr '\n' ' ')"
+            for n in $want; do
+                case " $seen " in *" $n "*) ok "copilot lists $n" ;; *) fail "copilot does not list $n" ;; esac
+            done
+        else fail "copilot could not add the catalog"; fi
+    else warn "copilot not on PATH; skipped its listing check"; fi
 fi
 
 echo
