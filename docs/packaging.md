@@ -1,7 +1,7 @@
 # Packaging, naming and shipping TechTrip plugins
 
 **Status:** in force
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-19
 **Owner:** Terry Trippany (Try AI Solutions)
 
 This is the one specification for how a TechTrip AI plugin is packaged, named, presented,
@@ -224,6 +224,35 @@ bump does not reach anyone.
   1.0.128 refuses to load a skill with any other key, Claude Code's `argument-hint`
   included, and still reports the plugin as installed (found 2026-12-18). The plugin's
   health check fails on any other key.
+
+### What a skill needs from the machine
+
+Three small rules. None depends on a harness or an operating system, and none asks for a
+script that does not already exist in the plugins.
+
+1. **Declare it.** A skill that runs scripts carries a `compatibility` line in its
+   frontmatter: the tools the scripts need, the systems they run on, and the script that
+   reports what is missing. One line, at most 500 characters. No tool acts on the field
+   (Claude Code "accepts the field but doesn't act on it"); it is for the reader and the
+   agent. Copilot CLI 1.0.128 loads a skill that carries it (checked 2026-12-19). A tour
+   runs nothing and has no such line. The plugin's health check fails when a skill with
+   scripts has none.
+2. **Check quietly, every run.** Each entry script confirms its tools as its first act:
+   silent when they are there, and when one is not, one line naming the tool and the
+   command that installs it, then exit 3 (exit 4 when the operating system is not
+   supported). This costs milliseconds and no model turn, so there is nothing to remember
+   between runs and nothing to recheck after an update. A skill never runs a separate
+   check step before its work.
+3. **Report on request.** One script answers "is this machine ready": a row per
+   requirement with its state and the fix. It runs when the user asks or after a failure,
+   and it installs nothing. A skill's tool check is `preflight.sh`; the health check of a
+   whole set-up system is a `doctor` (`techtrip-secondbrain`, `claude-sessions`).
+
+A slow check, one that takes seconds or calls a service, belongs in the report and never in
+the quiet check. Only a plugin that has one records when it last ran, as
+`techtrip-secondbrain` does under `~/.config/techtrip-secondbrain/`. A plugin with a setup
+of its own may keep its requirements in a manifest in place of rule 1's line, as
+`techtrip-secondbrain` does in `manifest.json`.
 
 ### Promises every plugin keeps
 
